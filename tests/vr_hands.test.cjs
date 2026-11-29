@@ -98,7 +98,17 @@ const ok = (name, pass, detail) => { if (!pass) failed++; console.log((pass ? ' 
   // 7. the two eyes are drawn through the lens by the shared VR engine (v15mk2.70), not by a copy kept in the atlas
   {
     const L = await p.evaluate(() => { const s = VRM.state(); return { engine: s.engine, lens: s.lens, kit: !!(window.VRE && VRE.lensKit), own: typeof lensFit === 'function', rig: !!(window.VRE && VRE.handRig) }; });
-    ok('7. in VR the picture is fitted to the lenses by the shared engine (1.10.0 or later, which also has the hand rig used in steps 1 to 6): it is loaded, it has drawn through at least one surface at a sensible size, and it is stepping sharpness as it should', L.kit && /^\d+\.\d+\.\d+$/.test(L.engine) && (+L.engine.split('.')[0] > 1 || +L.engine.split('.')[1] >= 10) && L.rig && L.lens.length >= 1 && L.lens.every((x) => x.w > 64 && x.h > 64 && x.q > 0.5 && x.q <= 1) && !L.own, JSON.stringify(L));
+    ok('7. in VR the picture is fitted to the lenses by the shared engine (1.11.0 or later, which also has the hand rig used in steps 1 to 6): it is loaded, it has drawn through at least one surface at a sensible size, and it is stepping sharpness as it should', L.kit && /^\d+\.\d+\.\d+$/.test(L.engine) && (+L.engine.split('.')[0] > 1 || +L.engine.split('.')[1] >= 11) && L.rig && L.lens.length >= 1 && L.lens.every((x) => x.w > 64 && x.h > 64 && x.q > 0.5 && x.q <= 1) && !L.own, JSON.stringify(L));
+  }
+  // 8. which way the phone is turned is read by the shared engine (v15mk2.72): the motion sensors' answer moves the gaze
+  {
+    const send = (al, be, ga) => p.evaluate(([a, b, g]) => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: a, beta: b, gamma: g })), [al, be, ga]);
+    const before = await p.evaluate(() => { const s = VRM.state(); return { motion: s.motion, orient: s.orient }; });
+    await p.evaluate(() => VRM.look(null)); // (the stand-in gaze of the earlier steps is let go: from here the sensors say where the head is)
+    await send(0, 90, 0); await p.waitForTimeout(300); const g0 = await p.evaluate(() => VRM.state().gaze);
+    await send(40, 90, 0); await p.waitForTimeout(300); const g1 = await p.evaluate(() => { const s = VRM.state(); return { gaze: s.gaze, motion: s.motion }; });
+    const turned = Math.abs((((g1.gaze[0] - g0[0]) % 360) + 540) % 360 - 180);
+    ok('8. the phone\'s turning is read by the shared engine: before any sensor answers there is no motion; a turn of 40 degrees moves the gaze 40 degrees', before.orient === true && before.motion === false && g1.motion === true && Math.abs(turned - 40) < 3, JSON.stringify({ before, g0, g1, turned }));
   }
   ok('no errors on the page', errs.length === 0, errs.slice(0, 3).join(' | ') || undefined);
   await b.close(); server.close();
