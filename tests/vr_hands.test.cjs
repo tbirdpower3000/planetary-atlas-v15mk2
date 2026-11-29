@@ -97,8 +97,8 @@ const ok = (name, pass, detail) => { if (!pass) failed++; console.log((pass ? ' 
   await p.evaluate(() => VRM.hand(null));
   // 7. the two eyes are drawn through the lens by the shared VR engine (v15mk2.70), not by a copy kept in the atlas
   {
-    const L = await p.evaluate(() => { const s = VRM.state(); return { engine: s.engine, lens: s.lens, kit: !!(window.VRE && VRE.lensKit), own: typeof lensFit === 'function' }; });
-    ok('7. in VR the picture is fitted to the lenses by the shared engine (1.9.0 or later): it is loaded, it has drawn through at least one surface at a sensible size, and it is stepping sharpness as it should', L.kit && /^\d+\.\d+\.\d+$/.test(L.engine) && (+L.engine.split('.')[0] > 1 || +L.engine.split('.')[1] >= 9) && L.lens.length >= 1 && L.lens.every((x) => x.w > 64 && x.h > 64 && x.q > 0.5 && x.q <= 1) && !L.own, JSON.stringify(L));
+    const L = await p.evaluate(() => { const s = VRM.state(); return { engine: s.engine, lens: s.lens, kit: !!(window.VRE && VRE.lensKit), own: typeof lensFit === 'function', rig: !!(window.VRE && VRE.handRig) }; });
+    ok('7. in VR the picture is fitted to the lenses by the shared engine (1.10.0 or later, which also has the hand rig used in steps 1 to 6): it is loaded, it has drawn through at least one surface at a sensible size, and it is stepping sharpness as it should', L.kit && /^\d+\.\d+\.\d+$/.test(L.engine) && (+L.engine.split('.')[0] > 1 || +L.engine.split('.')[1] >= 10) && L.rig && L.lens.length >= 1 && L.lens.every((x) => x.w > 64 && x.h > 64 && x.q > 0.5 && x.q <= 1) && !L.own, JSON.stringify(L));
   }
   ok('no errors on the page', errs.length === 0, errs.slice(0, 3).join(' | ') || undefined);
   await b.close(); server.close();

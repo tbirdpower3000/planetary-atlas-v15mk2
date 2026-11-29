@@ -1,8 +1,15 @@
 // The hand-control smoothing in index.html (steady and glide), tried on a made-up hand with the tracker's tremble.
 //   node tests/hand_smooth.test.cjs
-// The two functions are cut out of the page and run here, so the test is of the page's own code. Exit code 1 on failure.
-const s = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
-const cut = (name) => { const i = s.indexOf('      function ' + name + '('); if (i < 0) throw new Error('no ' + name); let d = 0; for (let k = s.indexOf('{', i); ; k++) { if (s[k] === '{') d++; else if (s[k] === '}' && --d === 0) return s.slice(i, k + 1); } };
+// The two functions are the shared VR engine's (they went there from this page, and from v15mk2.71 the page uses the
+// engine's): they are cut out of the engine's file and run here, so the test is of the code the page really runs. The
+// engine is read from the checkout beside this one (../vr-portal) when there is one, else fetched from the site.
+// The page still supplies the settings they are run with. Exit code 1 on failure.
+const fs = require('fs'), path = require('path');
+const s = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const ENGINE = path.join(__dirname, '..', '..', 'vr-portal', 'v1', 'vr-engine.js');
+const eng = fs.existsSync(ENGINE) ? fs.readFileSync(ENGINE, 'utf8') : require('child_process').execSync('curl -fsSL https://tbirdpower3000.github.io/VR-Portal/v1/vr-engine.js', { encoding: 'utf8', maxBuffer: 1 << 26 });
+const cut = (name) => { const head = '  VRE.' + name + ' = function ', i = eng.indexOf(head); if (i < 0) throw new Error('the engine has no ' + name); let d = 0; for (let k = eng.indexOf('{', i); ; k++) { if (eng[k] === '{') d++; else if (eng[k] === '}' && --d === 0) return 'const ' + name + ' = function ' + eng.slice(i + head.length, k + 1) + ';'; } };
+if (!/const steady = RIG \? VRE\.steady/.test(s) || !/glide = RIG \? VRE\.glide/.test(s)) throw new Error('the page no longer takes steady and glide from the engine: this test would be of the wrong code');
 const { steady, glide } = new Function(cut('steady') + '\n' + cut('glide') + '\nreturn { steady, glide };')();
 const num = (re) => +s.match(re)[1];
 const SLOW = num(/const H_SLOW = ([\d.]+)/), FAST = num(/H_FAST = ([\d.]+)/), TAU = num(/glide\(hand\.fu, tu, ([\d.]+), dt\)/);
