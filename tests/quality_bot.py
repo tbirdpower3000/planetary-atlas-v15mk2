@@ -12,6 +12,7 @@ Exit code 1 if anything got clearly worse.
 import argparse, asyncio, json, os, subprocess, sys, time
 from pathlib import Path
 import numpy as np
+ENGINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'vr-portal', 'v1', 'vr-engine.js')  # the shared VR engine, when its checkout sits beside this one
 from PIL import Image, ImageDraw
 
 ap = argparse.ArgumentParser()
@@ -48,6 +49,7 @@ async def shoot(root, port, tag):
                 if LOCAL_LIBS:
                     async def route(r):
                         u = r.request.url
+                        if u.endswith('/VR-Portal/v1/vr-engine.js') and os.path.exists(ENGINE): return await r.fulfill(path=ENGINE, content_type='application/javascript')  # the shared VR engine, from the checkout beside this one
                         for k in ('three.min.js', 'OrbitControls.js'):
                             if u.endswith(k): return await r.fulfill(path=os.path.join(LOCAL_LIBS, k), content_type='application/javascript')
                         return await (r.continue_() if '127.0.0.1' in u else r.abort())

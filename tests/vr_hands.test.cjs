@@ -29,6 +29,10 @@ const ok = (name, pass, detail) => { if (!pass) failed++; console.log((pass ? ' 
     await p.route('**/three.min.js', (r) => r.fulfill({ path: path.join(THREE_DIR, 'build/three.min.js'), contentType: 'text/javascript' }));
     await p.route('**/OrbitControls.js', (r) => r.fulfill({ path: path.join(THREE_DIR, 'examples/js/controls/OrbitControls.js'), contentType: 'text/javascript' }));
   }
+  // the shared VR engine: this checkout's own copy when it sits beside the atlas as ../vr-portal (as on a developer's
+  // machine, where the site may not be reachable), else the one the site serves
+  const ENGINE = path.join(ROOT, '..', 'vr-portal', 'v1', 'vr-engine.js');
+  if (fs.existsSync(ENGINE)) await p.route('**/VR-Portal/v1/vr-engine.js', (r) => r.fulfill({ path: ENGINE, contentType: 'text/javascript' }));
   await p.route('**/vision_bundle.mjs', (r) => r.fulfill({ path: path.join(__dirname, 'fake-hands.mjs'), contentType: 'text/javascript' }));
   // The camera's clock is made to move on between any two readings, as it can on a phone between the two views' turns
   // in one frame. Without this the made-up camera hides the fault: both views would see "no new picture" and one would skip.
@@ -91,6 +95,11 @@ const ok = (name, pass, detail) => { if (!pass) failed++; console.log((pass ? ' 
   const d1 = await p.evaluate(() => VRM.state().dist);
   ok('6. pointing the hand at a sign lights it, and a pinch picks it (Closer brings the world nearer)', /Closer/.test(on) && d1 < d0 * 0.9, on + ' ' + d0 + ' -> ' + d1);
   await p.evaluate(() => VRM.hand(null));
+  // 7. the two eyes are drawn through the lens by the shared VR engine (v15mk2.70), not by a copy kept in the atlas
+  {
+    const L = await p.evaluate(() => { const s = VRM.state(); return { engine: s.engine, lens: s.lens, kit: !!(window.VRE && VRE.lensKit), own: typeof lensFit === 'function' }; });
+    ok('7. in VR the picture is fitted to the lenses by the shared engine (1.9.0 or later): it is loaded, it has drawn through at least one surface at a sensible size, and it is stepping sharpness as it should', L.kit && /^\d+\.\d+\.\d+$/.test(L.engine) && (+L.engine.split('.')[0] > 1 || +L.engine.split('.')[1] >= 9) && L.lens.length >= 1 && L.lens.every((x) => x.w > 64 && x.h > 64 && x.q > 0.5 && x.q <= 1) && !L.own, JSON.stringify(L));
+  }
   ok('no errors on the page', errs.length === 0, errs.slice(0, 3).join(' | ') || undefined);
   await b.close(); server.close();
   console.log(failed ? `${failed} check(s) failed.` : 'All VR hand checks passed.');

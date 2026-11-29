@@ -55,6 +55,7 @@ async def page_bot():
             if LOCAL_LIBS:
                 async def route(r):
                     u = r.request.url
+                    if u.endswith('/VR-Portal/v1/vr-engine.js') and os.path.exists(os.path.join(ROOT, '..', 'vr-portal', 'v1', 'vr-engine.js')): return await r.fulfill(path=os.path.join(ROOT, '..', 'vr-portal', 'v1', 'vr-engine.js'), content_type='application/javascript')  # the shared VR engine, from the checkout beside this one
                     for k in ('three.min.js', 'OrbitControls.js'):
                         if u.endswith(k): return await r.fulfill(path=os.path.join(LOCAL_LIBS, k), content_type='application/javascript')
                     return await (r.continue_() if '127.0.0.1' in u else r.abort())
