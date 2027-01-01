@@ -110,6 +110,22 @@ async def page_bot():
             await pg.evaluate('document.querySelector("#bodies button[data-id=moon]").click()')
             await until('document.getElementById("bName").textContent==="Moon"&&document.getElementById("busy").hidden', 40)
             await pg.wait_for_timeout(800)
+            # the Moon's minerals: five maps from its pack, with gaps drawn grey, and the suggested mining sites
+            await pg.evaluate("document.querySelector('#layerSeg button[data-id=minerals]').click()")
+            opts = await pg.evaluate("[...document.getElementById('minSel').options].map(o => o.value)")
+            step('The Moon has its five mineral maps', opts == ['tio2', 'feo', 'plag', 'th', 'ice'], f'({opts})')
+            whole = "(() => { const g = window.atlasWorld().grids.find(g => g.id === 'min_%s'); return !!g && !g.preview; })()"
+            for k, name, lo, hi in (('tio2', 'Mine: near Ross', 8.0, 11.5), ('ice', 'Mine: Faustini', 0.3, 1.0), ('feo', 'Mine: Cabeus', None, None)):
+                await pg.select_option('#minSel', k); await until(whole % k, 30)
+                await pg.evaluate("n => [...document.querySelectorAll('#siteTb tbody tr')].find(r => r.textContent.includes(n)).click()", name); await pg.wait_for_timeout(300)
+                v = await pg.inner_text(f'#r_min_{k}')
+                try: ok = v == 'no data' if lo is None else lo < float(v.split()[0]) < hi
+                except ValueError: ok = False
+                step(f'{name} reads right on the {k} map', ok, f'({v})')
+            await pg.select_option('#minSel', 'tio2'); await pg.wait_for_timeout(1500)
+            await (await pg.query_selector('#stage')).screenshot(path=str(OUT / 'moon-titanium.png'))
+            step('Six suggested mining sites on the Moon', await pg.evaluate("[...document.querySelectorAll('#siteTb tbody tr')].filter(r => r.textContent.includes('Suggested mining site')).length") == 6)
+            await pg.evaluate("document.getElementById('unfocusBtn').click()")
             await pg.click('#crOn'); t = await until('window.atlasCraters&&window.atlasCraters().rings>0', 90)
             step('Moon craters stream in and draw', t is not None, f'({t} s)')
             await pg.select_option('#crR', '200'); await pg.evaluate('window.CR_TAP(17,59)'); await pg.wait_for_timeout(1500)
