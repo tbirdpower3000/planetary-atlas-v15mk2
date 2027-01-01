@@ -61,9 +61,10 @@
 "Free-air gravity",
 "Bouguer gravity",
 "Selenoid",
+"Minerals",
 "Visible colour"
 ],
-"mb": 10.6,
+"mb": 16.1,
 "dir": "worlds/moon/"
 },
 {
